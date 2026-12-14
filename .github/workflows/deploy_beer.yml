@@ -11,7 +11,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test Cerveza Bot
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest -v
 
       - name: Set up SSH
         uses: webfactory/ssh-agent@v0.5.3
@@ -21,7 +30,17 @@ jobs:
       - name: Deploy to Server
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SERVER_APP_USER }}@${{ secrets.SERVER_APP }} -p ${{ secrets.SERVER_APP_PORT }} << 'EOF'
+            set -eu
             cd /srv/servicios/cerveza-notion-bot
-            git pull origin main
-            sudo systemctl restart cerveza-notion-bot.service
+            service=cerveza-notion-bot.service
+            python_bin=$(systemctl show "$service" -p ExecStart --value | sed -n 's/^{ path=\([^ ;]*\).*/\1/p')
+            case "$python_bin" in
+              */python|*/python3|*/python3.[0-9]*) ;;
+              *) echo "Revisa el intérprete de Python en ExecStart"; exit 1 ;;
+            esac
+            git pull --ff-only origin main
+            "$python_bin" -m pip install -r requirements.txt
+            "$python_bin" -m unittest -v
+            sudo systemctl restart "$service"
+            systemctl is-active --quiet "$service"
           EOF

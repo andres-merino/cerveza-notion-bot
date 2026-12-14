@@ -9,7 +9,7 @@
 <br />
 <div align="center">
 
-<h1 align="center">cerveza-notion-bot</h1>
+<h1 align="center">Cerveza Bot 2.0</h1>
 
   <p align="center">
     Bot de Telegram que registra cervezas artesanales a partir de una imagen y guarda sus datos en Notion.
@@ -23,67 +23,60 @@
 <!-- Cuerpo -->
 ## Sobre el Proyecto
 
-Este proyecto permite registrar cervezas artesanales a partir de una imagen (etiqueta o carta). El sistema extrae automáticamente el nombre de la cerveza, sus grados de alcohol (ABV), su IBU y el lugar donde fue consumida, registrando todo en una base de datos de Notion.
+El bot privado de Telegram lee cartas y etiquetas, recomienda cervezas según tu historial y registra una fila por degustación en Notion. Las fotos y los audios se procesan en memoria. La fecha se calcula en America/Guayaquil.
 
-El flujo incluye:
-- Preguntar al usuario dónde está.
-- Procesar una imagen enviada por Telegram.
-- Usar GPT-4o para identificar los datos de las cervezas.
-- Guardar automáticamente cada cerveza como una entrada en Notion.
+### Registrar una cerveza
 
-### Construido con
+1. Envía `/start` y escribe el lugar. También puedes compartir un establecimiento de Telegram.
+2. Si quieres un enlace al mapa, comparte una ubicación antes de la foto.
+3. Envía la carta o etiqueta como foto. Elige los números de las cervezas que probaste y pulsa **Calificar**. La selección se conserva al cambiar de página.
+4. En cada ficha elige de una a cinco estrellas o déjala sin puntuar. Puedes corregir los campos y enviar una nota escrita o de voz. La última nota sustituye a la anterior.
+5. Pulsa **Guardar** para confirmar cada ficha y recibir su enlace. Si aparece un aviso de posible repetición, **Guardar otra** registra una degustación nueva de otra foto.
 
-![Python Badge](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=fff&style=for-the-badge) 
-![OpenAI Badge](https://img.shields.io/badge/OpenAI-412991?logo=openai&logoColor=fff&style=for-the-badge) 
-![Notion Badge](https://img.shields.io/badge/Notion-000000?logo=notion&logoColor=fff&style=for-the-badge)
-![Telegram Badge](https://img.shields.io/badge/Telegram-2CA5E0?logo=telegram&logoColor=fff&style=for-the-badge)
+`/cancelar` descarta las fichas pendientes. Un reinicio del servicio también cierra la sesión en memoria. Las fichas confirmadas se conservan en Notion. Tras un error de red usa **Reintentar** para buscar el identificador de la ficha antes de volver a crearla.
 
-## Descripción
+### Consultas
 
-El bot inicia solicitando el lugar donde el usuario está probando cerveza. Luego, al recibir una imagen de etiquetas o carta cervecera, GPT-4o analiza el contenido y extrae una lista de cervezas con nombre, ABV e IBU. Finalmente, toda la información se registra automáticamente en Notion con el lugar incluido.
+| Comando | Resultado |
+| --- | --- |
+| `/historial` | Últimas diez degustaciones |
+| `/favoritas` | Hasta ocho cervezas con media de cuatro estrellas o más |
+| `/perfil` | Grados e IBU medios de tus favoritas y estilos mejor puntuados |
+| `/estadisticas` | Cantidad de degustaciones, media y lugares más visitados |
+| `/recomendar` | Sugerencia explicada de la carta actual o de una foto nueva |
+| `/sorpresa` | Una cerveza nueva de un estilo poco probado en la carta |
 
-### Contenido del Repositorio
+Las recomendaciones se calculan localmente con las puntuaciones de Notion. Se consideran medias de al menos cuatro estrellas por cerveza o estilo. Para las opciones sin historial ni estilo puntuado se busca una favorita a una distancia máxima de un punto porcentual de alcohol y diez IBU. El bot envía a OpenAI la imagen y las notas de voz que decidas transcribir.
 
-- [`notion_uploader.ipynb`](/notion_uploader.ipynb): Notebook interactivo para desarrollo y pruebas.
-- [`notion_image_uploader.py`](/notion_image_uploader.py): Script de línea de comandos para uso desde terminal.
-- [`bot_uploader.py`](/bot_uploader.py): Bot de Telegram para enviar imágenes y registrarlos directamente en Notion.
-- [`requirements.txt`](/requirements.txt): Lista de dependencias necesarias para ejecutar el proyecto.
+### Instalación
 
-
-### Configuración (`keys.py`)
-
-Antes de ejecutar el proyecto, crea un archivo llamado `keys.py` con el siguiente contenido:
-
-```python
-OPENAI_API_KEY = "..."      # Tu clave API de OpenAI
-NOTION_TOKEN = "..."        # Token de integración de Notion
-NOTION_DATABASE_ID = "..."  # ID de la base de datos de Notion
-TELEGRAM_TOKEN = "..."      # Token del bot de Telegram
-USUARIO_AUTORIZADO = "..."  # Tu ID personal de Telegram
-```
-
-### Uso desde terminal
+Usa Python 3.10 o superior y un entorno virtual. Desde la carpeta del proyecto ejecuta lo siguiente.
 
 ```bash
-python notion_image_uploader.py ruta/al/archivo.jpg
+python -m pip install -r requirements.txt
+python -m unittest -v
 ```
 
-### Uso desde Telegram
+Copia `.env.example` a `.env` y completa los valores de OpenAI, Notion y Telegram. `USUARIO_AUTORIZADO` es tu identificador numérico de Telegram. Las variables del proceso tienen prioridad sobre `.env`. Se admite el archivo local `keys.py` de la versión anterior para valores ausentes. El modelo de visión predeterminado es `gpt-5.4-mini` y el de voz es `gpt-4o-mini-transcribe`. Ambos se pueden cambiar en la configuración.
 
-Crea un bot privado, configura tu `BOT_TOKEN` y tu `USUARIO_AUTORIZADO` en `keys.py`, y ejecuta:
+Comparte la base de Notion con la integración y habilita lectura, inserción y actualización. El bot espera las propiedades originales **Nombre** (título), **Lugar** (selección múltiple), **Fecha** (fecha), **Grados** e **IBU** (número). Los grados se expresan como 5.2 para una cerveza con 5.2 % de alcohol.
+
+Al confirmar la primera ficha se incorporan las propiedades que falten de **Puntuación** (selección de ⭐ a ⭐⭐⭐⭐⭐), **Estilo**, **Cervecería**, **Notas** e **ID registro** (texto). **Ubicación** (URL) se añade al guardar coordenadas compartidas. También puedes crear estas columnas manualmente. Las consultas de historial son de solo lectura.
 
 ```bash
 python bot_uploader.py
 ```
 
-Desde Telegram:
+### Terminal y notebook
 
- * Envía `/start`
- * Indica tu ubicación o el lugar donde estás
- * Envía una foto de la carta o etiquetas
- * Las cervezas se registrarán automáticamente en Notion
+La primera orden analiza la foto usando OpenAI. La segunda registra toda la carta en Notion y reutiliza la misma entrada para cada combinación de fecha, lugar, nombre y cervecería en sucesivos intentos desde la terminal.
 
-Solo tú podrás interactuar con el bot gracias al control de acceso por ID.
+```bash
+python notion_image_uploader.py imagenes/test01.jpg "Bar" --solo-analizar
+python notion_image_uploader.py imagenes/test01.jpg "Bar"
+```
+
+El [notebook](notion_uploader.ipynb) usa las mismas funciones que el bot. Las pruebas automatizadas usan servicios simulados y funcionan sin credenciales.
 
 ## Créditos
 
